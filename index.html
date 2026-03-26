@@ -1,0 +1,909 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ubuntu Installer Quiz</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Ubuntu:wght@300;400;500;700&family=Ubuntu+Mono:wght@400;700&display=swap');
+
+:root {
+  --orange:#E95420; --dark:#2C001E; --purple:#77216F;
+  --mid:#5E2750; --light:#AEA79F; --white:#F8F8F8;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+
+body{
+  font-family:'Ubuntu',sans-serif;
+  background:#0e0610; color:var(--white);
+  min-height:100vh; overflow:hidden;
+  display:flex; align-items:center; justify-content:center;
+}
+body::before{
+  content:''; position:fixed; inset:0; pointer-events:none;
+  background:
+    radial-gradient(ellipse 60% 40% at 50% 0%,  rgba(233,84,32,.18) 0%,transparent 70%),
+    radial-gradient(ellipse 40% 60% at 0%  100%, rgba(119,33,111,.15) 0%,transparent 60%),
+    radial-gradient(ellipse 40% 60% at 100% 50%, rgba(94,39,80,.12)  0%,transparent 60%);
+}
+
+/* ── SCREENS ─────────────────────────────────── */
+.screen{
+  position:fixed; inset:0;
+  display:flex; flex-direction:column;
+  align-items:center; justify-content:center;
+  opacity:0; pointer-events:none;
+  transition:opacity .6s ease; z-index:1;
+}
+.screen.active{opacity:1;pointer-events:all;}
+
+/* ── INTRO ───────────────────────────────────── */
+#s-intro{background:radial-gradient(ellipse at center,#2C001E,#080008);}
+.intro-logo{font-size:5rem;filter:drop-shadow(0 0 24px #E95420);animation:pulse 2.4s infinite;}
+@keyframes pulse{0%,100%{filter:drop-shadow(0 0 20px #E95420);}50%{filter:drop-shadow(0 0 50px #E95420) drop-shadow(0 0 90px #77216F);}}
+.intro-title{font-size:2.6rem;font-weight:700;color:var(--orange);letter-spacing:3px;margin:.3rem 0;}
+.intro-sub{font-family:'Ubuntu Mono',monospace;color:var(--light);font-size:.9rem;letter-spacing:4px;margin-bottom:2.5rem;}
+.usb-row{display:flex;align-items:center;justify-content:center;gap:1.5rem;margin:1.2rem 0 2rem;}
+.usb-stick{font-size:3.2rem;animation:usbmove 2s ease-in-out infinite;}
+@keyframes usbmove{0%,100%{transform:translateX(-20px);opacity:.5;}45%,55%{transform:translateX(4px);opacity:1;}}
+.usb-arrow{font-size:2rem;color:var(--orange);animation:arrowpulse 2s infinite;}
+@keyframes arrowpulse{0%,100%{opacity:.2;}50%{opacity:1;}}
+.laptop{font-size:6rem;animation:lglow 3s infinite;}
+@keyframes lglow{0%,100%{filter:drop-shadow(0 0 8px rgba(233,84,32,.3));}50%{filter:drop-shadow(0 0 22px rgba(233,84,32,.7));}}
+.term-pre{
+  font-family:'Ubuntu Mono',monospace;font-size:.8rem;
+  color:#00ff41;background:rgba(0,0,0,.6);
+  border:1px solid #00ff4135;border-radius:8px;
+  padding:.9rem 1.4rem;text-align:left;display:inline-block;margin-bottom:2rem;
+}
+.term-pre .p{color:var(--orange);}
+.blink{animation:blink .7s infinite;}
+@keyframes blink{0%,100%{opacity:1;}50%{opacity:0;}}
+.btn-start{
+  background:var(--orange);color:#fff;border:none;
+  padding:1rem 3.2rem;font-size:1.15rem;font-family:'Ubuntu',sans-serif;
+  font-weight:700;border-radius:50px;cursor:pointer;letter-spacing:1px;
+  box-shadow:0 4px 24px rgba(233,84,32,.45);transition:all .3s;
+}
+.btn-start:hover{background:#ff6535;transform:translateY(-3px);box-shadow:0 8px 32px rgba(233,84,32,.65);}
+
+/* ── QUIZ LAYOUT ─────────────────────────────── */
+#s-quiz{
+  flex-direction:column;
+  justify-content:flex-start;
+  align-items:center;
+  gap:.45rem;
+  padding:.5rem .8rem 1rem;
+  overflow-y:auto;
+}
+
+/* TOP STRIP: wheel + controls + progress */
+.top-strip{
+  display:flex;align-items:center;justify-content:center;
+  gap:1.5rem;width:100%;max-width:780px;flex-shrink:0;
+}
+.wheel-wrap{position:relative;flex-shrink:0;}
+.wheel-ptr{
+  position:absolute;top:-14px;left:50%;transform:translateX(-50%);
+  font-size:1.5rem;z-index:5;filter:drop-shadow(0 2px 4px rgba(0,0,0,.8));
+}
+#spinCanvas{
+  border-radius:50%;display:block;cursor:pointer;
+  box-shadow:0 0 20px rgba(233,84,32,.4),0 0 50px rgba(119,33,111,.2);
+}
+#spinCanvas:hover{box-shadow:0 0 30px rgba(233,84,32,.6),0 0 70px rgba(119,33,111,.3);}
+
+.wheel-side{display:flex;flex-direction:column;align-items:flex-start;gap:.55rem;}
+.spin-lbl{font-family:'Ubuntu Mono',monospace;font-size:.7rem;color:var(--light);letter-spacing:2px;opacity:.8;}
+.btn-spin{
+  background:linear-gradient(135deg,var(--orange),#c43400);
+  color:#fff;border:none;padding:.6rem 1.5rem;font-size:.9rem;
+  font-family:'Ubuntu',sans-serif;font-weight:700;border-radius:50px;cursor:pointer;
+  transition:all .3s;box-shadow:0 4px 16px rgba(233,84,32,.4);letter-spacing:1px;
+}
+.btn-spin:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 8px 24px rgba(233,84,32,.6);}
+.btn-spin:disabled{opacity:.35;cursor:not-allowed;}
+.spin-hint{font-family:'Ubuntu Mono',monospace;font-size:.72rem;color:var(--orange);animation:blink 1.8s infinite;}
+
+.prog-col{display:flex;flex-direction:column;gap:.4rem;align-items:center;}
+.prog-txt{font-family:'Ubuntu Mono',monospace;font-size:.68rem;color:var(--light);}
+.prog-bar{width:130px;height:6px;background:rgba(255,255,255,.08);border-radius:10px;overflow:hidden;}
+.prog-fill{height:100%;background:linear-gradient(90deg,var(--purple),var(--orange));border-radius:10px;transition:width .5s;}
+.dots-row{display:flex;gap:.3rem;justify-content:center;}
+.dot{width:12px;height:12px;border-radius:50%;background:rgba(255,255,255,.12);transition:background .4s;}
+.dot.ok{background:#4CAF50;} .dot.bad{background:#f44336;}
+
+/* THE MONITOR */
+.monitor-outer{
+  flex-shrink:0;
+  background:linear-gradient(160deg,#3e3e3e,#1c1c1c);
+  border-radius:16px 16px 6px 6px;
+  padding:8px 8px 24px;
+  box-shadow:0 0 0 2px #555,0 8px 32px rgba(0,0,0,.7),0 0 80px rgba(233,84,32,.07);
+  position:relative;
+}
+/* camera dot */
+.monitor-outer::before{
+  content:'';position:absolute;top:4px;left:50%;transform:translateX(-50%);
+  width:6px;height:6px;border-radius:50%;
+  background:#1a1a1a;border:1px solid #444;box-shadow:0 0 4px rgba(0,255,65,.3);
+}
+/* stand */
+.monitor-outer::after{
+  content:'';position:absolute;bottom:-20px;left:50%;transform:translateX(-50%);
+  width:70px;height:20px;
+  background:linear-gradient(180deg,#2a2a2a,#1a1a1a);
+  border-radius:0 0 8px 8px;box-shadow:0 4px 10px rgba(0,0,0,.5);
+}
+.monitor-screen{
+  background:#090912;border-radius:9px;border:2px solid #0d0d0d;
+  overflow:hidden;position:relative;
+  background-image:repeating-linear-gradient(0deg,rgba(0,0,0,.07) 0px,rgba(0,0,0,.07) 1px,transparent 1px,transparent 3px);
+}
+
+/* ubuntu title-bar inside screen */
+.scr-bar{
+  display:flex;align-items:center;gap:.4rem;
+  background:linear-gradient(90deg,var(--dark),var(--mid));
+  padding:.32rem .7rem;
+  border-bottom:1px solid rgba(233,84,32,.3);
+  font-size:.65rem;font-family:'Ubuntu',sans-serif;
+}
+.sb-dot{width:8px;height:8px;border-radius:50%;}
+.sb-dot.r{background:#ff5f57;} .sb-dot.y{background:#febc2e;} .sb-dot.g{background:#28c840;}
+.sb-title{margin-left:.4rem;color:rgba(255,255,255,.45);font-size:.63rem;}
+.sb-icon{margin-left:auto;font-size:.95rem;}
+
+/* popup window inside screen */
+.ins-popup{
+  margin:.45rem .5rem;
+  background:linear-gradient(135deg,rgba(44,0,30,.92),rgba(94,39,80,.6));
+  border:1px solid rgba(233,84,32,.3);border-radius:9px;overflow:hidden;
+  box-shadow:0 4px 18px rgba(0,0,0,.5);
+}
+.pop-bar{
+  background:rgba(0,0,0,.4);padding:.28rem .7rem;
+  font-size:.63rem;font-family:'Ubuntu Mono',monospace;color:rgba(255,255,255,.4);
+  border-bottom:1px solid rgba(255,255,255,.06);
+  display:flex;align-items:center;gap:.4rem;
+}
+.pop-body{padding:.6rem .8rem;}
+.q-num{
+  display:inline-block;background:var(--orange);color:#fff;
+  font-size:.58rem;font-weight:700;padding:.12rem .45rem;
+  border-radius:20px;font-family:'Ubuntu Mono',monospace;letter-spacing:1px;margin-bottom:.35rem;
+}
+.q-cat{font-family:'Ubuntu Mono',monospace;font-size:.63rem;color:var(--orange);margin-bottom:.3rem;opacity:.85;}
+.q-text{font-size:.84rem;font-weight:500;line-height:1.45;color:var(--white);min-height:34px;}
+
+/* terminal log strip */
+.scr-log{
+  margin:.2rem .5rem .4rem;
+  background:rgba(0,0,0,.55);border:1px solid #00ff4118;border-radius:5px;
+  padding:.3rem .65rem;font-family:'Ubuntu Mono',monospace;font-size:.62rem;
+  color:#00ff41;height:40px;overflow:hidden;
+  display:flex;flex-direction:column;justify-content:flex-end;
+}
+.log-line{animation:fadein .3s ease;}
+@keyframes fadein{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+/* ── FILE LOADER OVERLAY (inside monitor) ─── */
+.file-loader{
+  position:absolute;inset:0;
+  background:rgba(9,9,18,.92);
+  backdrop-filter:blur(2px);
+  z-index:20;
+  display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+  gap:.5rem;
+  opacity:0;pointer-events:none;
+  transition:opacity .25s;
+}
+.file-loader.show{opacity:1;pointer-events:all;}
+.fl-title{
+  font-family:'Ubuntu Mono',monospace;font-size:.72rem;
+  color:var(--orange);letter-spacing:2px;margin-bottom:.2rem;
+}
+.fl-file{
+  font-family:'Ubuntu Mono',monospace;font-size:.65rem;
+  color:#00ff41;opacity:.85;
+  animation:fadein .2s ease;
+  display:flex;align-items:center;gap:.5rem;width:280px;
+}
+.fl-file .fl-icon{flex-shrink:0;}
+.fl-file .fl-name{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.fl-file .fl-chk{color:#4CAF50;font-size:.75rem;}
+.fl-file.err .fl-chk{color:#f44336;}
+.fl-bar-o{
+  width:280px;height:8px;
+  background:rgba(255,255,255,.08);border-radius:10px;overflow:hidden;
+  margin-top:.3rem;
+}
+.fl-bar-i{
+  height:100%;border-radius:10px;width:0%;
+  background:linear-gradient(90deg,var(--purple),var(--orange));
+  transition:width .08s linear;
+  position:relative;overflow:hidden;
+}
+.fl-bar-i::after{
+  content:'';position:absolute;top:0;left:-100%;right:0;bottom:0;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.35),transparent);
+  animation:shine 1s infinite;
+}
+@keyframes shine{to{left:100%;}}
+.fl-pct{
+  font-family:'Ubuntu Mono',monospace;font-size:.7rem;
+  color:var(--orange);font-weight:700;
+}
+.fl-status{
+  font-family:'Ubuntu Mono',monospace;font-size:.6rem;
+  color:rgba(255,255,255,.4);letter-spacing:1px;
+}
+
+.kb-wrap{width:100%;max-width:780px;flex-shrink:0;margin-top:.2rem;}
+.fb-bar{
+  text-align:center;font-family:'Ubuntu Mono',monospace;font-size:.75rem;
+  height:18px;line-height:18px;transition:color .3s;letter-spacing:.5px;
+}
+.fb-bar.ok{color:#66bb6a;} .fb-bar.bad{color:#ef9a9a;}
+.kb-hint{
+  text-align:center;font-family:'Ubuntu Mono',monospace;font-size:.67rem;
+  color:var(--light);opacity:.65;margin-bottom:.25rem;
+}
+.kb-row{display:flex;gap:.4rem;justify-content:center;margin-bottom:.28rem;}
+
+.key{
+  position:relative;
+  background:linear-gradient(180deg,#2d2d2d,#1a1a1a);
+  border:1.5px solid #444;border-bottom:3px solid #111;border-radius:7px;
+  min-width:58px;padding:.35rem .6rem;cursor:pointer;
+  font-family:'Ubuntu',sans-serif;font-size:.78rem;color:#ccc;
+  text-align:center;transition:all .15s;
+  box-shadow:0 3px 0 #000,inset 0 1px 0 rgba(255,255,255,.06);
+  user-select:none;display:flex;flex-direction:column;align-items:center;gap:.15rem;
+}
+.key:hover:not(:disabled):not(.done){
+  background:linear-gradient(180deg,#3d3d3d,#252525);
+  border-color:var(--orange);color:#fff;transform:translateY(-2px);
+  box-shadow:0 5px 0 #000,0 0 12px rgba(233,84,32,.3),inset 0 1px 0 rgba(255,255,255,.09);
+}
+.key:active:not(:disabled){transform:translateY(1px);box-shadow:0 1px 0 #000;border-bottom-width:1px;}
+.key:disabled{cursor:not-allowed;}
+.key .kl{display:block;font-family:'Ubuntu Mono',monospace;font-size:.5rem;color:rgba(255,255,255,.22);line-height:1;}
+.key .kt{font-size:.72rem;line-height:1.3;}
+.key.correct{
+  background:linear-gradient(180deg,#1b5e20,#0d3b10)!important;
+  border-color:#4CAF50!important;color:#a5d6a7!important;
+  box-shadow:0 2px 0 #000,0 0 14px rgba(76,175,80,.4)!important;
+  animation:kbounce .35s ease;
+}
+.key.wrong{
+  background:linear-gradient(180deg,#b71c1c,#6b1010)!important;
+  border-color:#f44336!important;color:#ef9a9a!important;
+  box-shadow:0 2px 0 #000!important;
+}
+@keyframes kbounce{0%{transform:scale(1);}40%{transform:scale(1.06) translateY(-3px);}100%{transform:scale(1);}}
+
+.key.deco{opacity:.22;cursor:default;pointer-events:none;}
+.key.enter-k{
+  background:linear-gradient(180deg,#1a3a1a,#0d200d);
+  border-color:#2e7d32;color:#66bb6a;font-weight:700;
+  opacity:0;pointer-events:none;transition:opacity .3s,all .15s;
+  min-width:110px;
+}
+.key.enter-k.show{opacity:1;pointer-events:all;}
+.key.enter-k:hover{background:linear-gradient(180deg,#2e7d32,#1b5e20);color:#fff;}
+
+/* ── INSTALLING ───────────────────────────────── */
+#s-installing{background:radial-gradient(ellipse at center,#300a24,#0d0006);}
+.inst-box{text-align:center;max-width:500px;width:90%;}
+.inst-icon{font-size:4rem;animation:ispin 2s linear infinite;margin-bottom:.8rem;}
+@keyframes ispin{to{transform:rotate(360deg)}}
+.inst-title{font-size:1.8rem;font-weight:700;color:var(--orange);}
+.inst-sub{color:var(--light);font-size:.85rem;margin:.3rem 0 1.2rem;}
+.inst-bar-o{width:100%;height:18px;background:rgba(255,255,255,.08);border-radius:10px;overflow:hidden;border:1px solid rgba(233,84,32,.25);margin-bottom:.6rem;}
+.inst-bar-i{height:100%;background:linear-gradient(90deg,var(--purple),var(--orange));border-radius:10px;width:0%;transition:width .25s;position:relative;overflow:hidden;}
+.inst-bar-i::after{content:'';position:absolute;top:0;left:-100%;right:0;bottom:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.3),transparent);animation:shine 1.4s infinite;}
+@keyframes shine{to{left:100%;}}
+.inst-pct{font-family:'Ubuntu Mono',monospace;font-size:1.4rem;color:var(--orange);font-weight:700;}
+.inst-score{margin:.5rem 0;font-size:1rem;color:var(--light);}
+.inst-score span{color:var(--orange);font-weight:700;font-size:1.3rem;}
+.inst-log{font-family:'Ubuntu Mono',monospace;font-size:.68rem;color:#00ff41;background:rgba(0,0,0,.5);border:1px solid #00ff4122;border-radius:8px;padding:.75rem .9rem;height:120px;overflow:hidden;text-align:left;margin-top:.8rem;}
+
+/* ── DESKTOP ─────────────────────────────────── */
+#s-desktop{padding:0;overflow:hidden;}
+.desk-bg{
+  position:absolute;inset:0;
+  background:radial-gradient(ellipse at 25% 75%,rgba(119,33,111,.45) 0%,transparent 55%),
+    radial-gradient(ellipse at 75% 20%,rgba(233,84,32,.3) 0%,transparent 50%),
+    linear-gradient(135deg,#1a0a15,#2C001E 50%,#1a0a15);
+}
+.desk-sym{position:absolute;font-size:22rem;color:rgba(233,84,32,.03);top:50%;left:50%;transform:translate(-50%,-50%);animation:dspin 90s linear infinite;user-select:none;}
+@keyframes dspin{to{transform:translate(-50%,-50%) rotate(360deg)}}
+.dock{position:absolute;left:0;top:0;bottom:0;width:56px;background:rgba(0,0,0,.55);backdrop-filter:blur(16px);border-right:1px solid rgba(255,255,255,.05);display:flex;flex-direction:column;align-items:center;padding:.8rem 0;gap:.5rem;z-index:10;}
+.di{width:40px;height:40px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:1.4rem;cursor:pointer;transition:transform .2s;position:relative;}
+.di:hover{transform:scale(1.2);}
+.di::after{content:attr(data-t);position:absolute;left:50px;background:rgba(0,0,0,.85);color:#fff;font-size:.62rem;padding:.15rem .45rem;border-radius:4px;white-space:nowrap;opacity:0;transition:opacity .2s;pointer-events:none;font-family:'Ubuntu',sans-serif;}
+.di:hover::after{opacity:1;}
+.dd{width:28px;height:1px;background:rgba(255,255,255,.2);}
+.topbar{position:absolute;top:0;left:56px;right:0;height:30px;background:rgba(0,0,0,.6);backdrop-filter:blur(10px);border-bottom:1px solid rgba(255,255,255,.05);display:flex;align-items:center;padding:0 1rem;gap:1rem;font-size:.72rem;font-family:'Ubuntu',sans-serif;z-index:10;}
+.tba{color:rgba(255,255,255,.65);cursor:pointer;} .tba:hover{color:#fff;}
+.tbr{margin-left:auto;display:flex;align-items:center;gap:.8rem;color:rgba(255,255,255,.75);}
+.dwin{position:absolute;background:rgba(16,16,16,.97);border-radius:12px;border:1px solid rgba(255,255,255,.08);box-shadow:0 20px 60px rgba(0,0,0,.8);overflow:hidden;backdrop-filter:blur(20px);animation:wopen .4s cubic-bezier(.34,1.56,.64,1);}
+@keyframes wopen{from{transform:scale(.8);opacity:0}to{transform:scale(1);opacity:1}}
+.wtb{display:flex;align-items:center;padding:.5rem .9rem;gap:.4rem;background:rgba(255,255,255,.04);border-bottom:1px solid rgba(255,255,255,.06);}
+.wb{width:11px;height:11px;border-radius:50%;border:none;cursor:pointer;}
+.wb.c{background:#ff5f57;} .wb.m{background:#febc2e;} .wb.x{background:#28c840;}
+.wt{color:rgba(255,255,255,.4);font-size:.68rem;margin-left:.4rem;font-family:'Ubuntu',sans-serif;}
+.term-win{top:58px;left:80px;width:460px;animation-delay:.2s;}
+.term-body{padding:.7rem .9rem;font-family:'Ubuntu Mono',monospace;font-size:.7rem;color:#d0d0d0;height:180px;overflow:hidden;background:#0d1117;}
+.tl{margin:.12rem 0;} .tp{color:#00ff41;} .tpa{color:#569cd6;} .to{color:#888;} .ts{color:#4CAF50;}
+.files-win{top:80px;right:60px;width:320px;animation-delay:.4s;}
+.ftb2{display:flex;align-items:center;padding:.4rem .9rem;gap:.5rem;background:rgba(255,255,255,.03);border-bottom:1px solid rgba(255,255,255,.06);font-size:.7rem;font-family:'Ubuntu',sans-serif;color:rgba(255,255,255,.4);}
+.fpath{background:rgba(255,255,255,.07);border-radius:5px;padding:.15rem .6rem;font-size:.66rem;font-family:'Ubuntu Mono',monospace;color:rgba(255,255,255,.6);}
+.fgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:.4rem;padding:.8rem;}
+.fi{display:flex;flex-direction:column;align-items:center;gap:.2rem;padding:.4rem;border-radius:7px;cursor:pointer;font-size:1.5rem;transition:background .2s;}
+.fi:hover{background:rgba(233,84,32,.2);}
+.fi span{font-size:.53rem;color:rgba(255,255,255,.6);font-family:'Ubuntu',sans-serif;text-align:center;}
+.cwin{bottom:56px;left:50%;transform:translateX(-50%);width:400px;animation-delay:.6s;}
+.cbody{padding:1.3rem;text-align:center;background:linear-gradient(135deg,rgba(44,0,30,.9),rgba(94,39,80,.5));}
+.cemoji{font-size:2.6rem;margin-bottom:.4rem;}
+.ctitle{font-size:1.2rem;font-weight:700;color:var(--orange);margin-bottom:.3rem;}
+.cscore{font-size:1.4rem;color:var(--orange);font-weight:700;margin:.45rem 0;}
+.cmsg{font-size:.8rem;color:var(--light);line-height:1.55;}
+.btn-restart{background:var(--orange);color:#fff;border:none;padding:.6rem 1.8rem;font-size:.88rem;font-family:'Ubuntu',sans-serif;font-weight:700;border-radius:50px;cursor:pointer;margin-top:.85rem;transition:all .3s;box-shadow:0 4px 14px rgba(233,84,32,.4);}
+.btn-restart:hover{transform:translateY(-2px);box-shadow:0 8px 22px rgba(233,84,32,.6);}
+.notif{position:fixed;top:42px;right:16px;background:rgba(28,28,28,.97);border-radius:11px;padding:.65rem .85rem;border:1px solid rgba(255,255,255,.09);box-shadow:0 8px 26px rgba(0,0,0,.6);font-size:.73rem;font-family:'Ubuntu',sans-serif;max-width:260px;transform:translateX(120%);transition:transform .4s cubic-bezier(.34,1.56,.64,1);z-index:100;display:flex;gap:.55rem;align-items:flex-start;}
+.notif.show{transform:translateX(0);}
+.nicn{font-size:1.35rem;flex-shrink:0;}
+.napp{font-size:.58rem;color:var(--orange);font-weight:700;margin-bottom:.12rem;letter-spacing:1px;}
+.ntxt{color:rgba(255,255,255,.8);line-height:1.4;}
+.desk-clock{position:absolute;bottom:22px;right:22px;font-family:'Ubuntu',sans-serif;font-size:.63rem;color:rgba(255,255,255,.3);text-align:right;z-index:1;}
+.desk-clock .big{font-size:1.5rem;color:rgba(255,255,255,.12);font-weight:300;}
+</style>
+</head>
+<body>
+
+<!-- ── INTRO ─────────────────────────────────────── -->
+<div class="screen active" id="s-intro">
+  <div style="text-align:center">
+    <div class="intro-logo">🐧</div>
+    <div class="intro-title">UBUNTU INSTALLER</div>
+    <div class="intro-sub">▸ Interactive Quiz Edition ◂</div>
+    <div class="usb-row">
+      <div>
+        <div class="usb-stick">🔌</div>
+        <div style="font-family:'Ubuntu Mono',monospace;font-size:.6rem;color:var(--orange);margin-top:.3rem;">ubuntu-24.04.iso</div>
+      </div>
+      <div class="usb-arrow">➜</div>
+      <div class="laptop">💻</div>
+    </div>
+    <div class="term-pre">
+<span class="p">ubuntu@installer:~$</span> detect_usb<br>
+<span style="color:#888">Detecting bootable device...</span><br>
+<span style="color:#4CAF50">✓ Found: Ubuntu 24.04 LTS Installer</span><br>
+<span style="color:#888">Loading quiz module...</span><br>
+<span class="p">ubuntu@installer:~$</span> <span class="blink">█</span>
+    </div>
+    <button class="btn-start" onclick="startGame()">▶ INICIAR INSTALACIÓN</button>
+    <div style="margin-top:.7rem;font-size:.7rem;color:var(--light);font-family:'Ubuntu Mono',monospace;opacity:.7;">
+      Responde correctamente para instalar Ubuntu en tu PC
+    </div>
+  </div>
+</div>
+
+<!-- ── QUIZ ───────────────────────────────────────── -->
+<div class="screen" id="s-quiz">
+
+  <!-- 1. WHEEL STRIP (top) -->
+  <div class="top-strip">
+    <div class="wheel-wrap">
+      <div class="wheel-ptr">▼</div>
+      <canvas id="spinCanvas" width="140" height="140"></canvas>
+    </div>
+    <div class="wheel-side">
+      <div class="spin-lbl">▸ RULETA DE PREGUNTAS ◂</div>
+      <button class="btn-spin" id="btnSpin" onclick="spinWheel()">🎲 GIRAR</button>
+      <div class="spin-hint" id="spinHint">¡Gira para obtener tu pregunta!</div>
+    </div>
+    <div class="prog-col">
+      <div class="prog-txt" id="progText">Pregunta 0 de 7</div>
+      <div class="prog-bar"><div class="prog-fill" id="progFill" style="width:0%"></div></div>
+      <div class="dots-row" id="dotsRow"></div>
+    </div>
+  </div>
+
+  <!-- 2. MONITOR (middle) -->
+  <div class="monitor-outer">
+    <div class="monitor-screen" id="monScreen">
+      <!-- ubuntu title bar -->
+      <div class="scr-bar">
+        <div class="sb-dot r"></div><div class="sb-dot y"></div><div class="sb-dot g"></div>
+        <span class="sb-title">Instalador de Ubuntu 24.04 LTS — Noble Numbat</span>
+        <span class="sb-icon">🐧</span>
+      </div>
+      <!-- popup with question -->
+      <div class="ins-popup">
+        <div class="pop-bar">
+          <span>⚙️</span>
+          <span id="popTitle">Módulo de verificación del sistema</span>
+        </div>
+        <div class="pop-body">
+          <div class="q-num" id="qNum">UBUNTU QUIZ</div>
+          <div class="q-cat" id="qCat">📡 Gira la ruleta para recibir una pregunta</div>
+          <div class="q-text" id="qText">¿Estás listo para instalar Ubuntu? Cada respuesta correcta instala un componente del sistema. ¡Buena suerte!</div>
+        </div>
+      </div>
+      <!-- terminal log -->
+      <div class="scr-log" id="scrLog">
+        <div class="log-line"><span style="color:var(--orange)">[ubuntu]</span> Instalador iniciado. Esperando confirmación del usuario...</div>
+      </div>
+      <!-- FILE LOADER OVERLAY -->
+      <div class="file-loader" id="fileLoader">
+        <div class="fl-title">⚙ INSTALANDO COMPONENTE...</div>
+        <div id="flFiles"></div>
+        <div class="fl-bar-o"><div class="fl-bar-i" id="flBar"></div></div>
+        <div class="fl-pct" id="flPct">0%</div>
+        <div class="fl-status" id="flStatus">Escribiendo en disco...</div>
+      </div>
+    </div><!-- /monitor-screen -->
+  </div><!-- /monitor-outer -->
+
+  <!-- 3. KEYBOARD (bottom) -->
+  <div class="kb-wrap">
+    <div class="fb-bar" id="fbBar"></div>
+    <div class="kb-hint" id="kbHint">— Selecciona una tecla para responder —</div>
+    <!-- answer keys -->
+    <div class="kb-row" id="keysRow"></div>
+    <!-- second row: deco + enter -->
+    <div class="kb-row">
+      <div class="key deco" style="min-width:36px;font-size:.65rem;">ESC</div>
+      <div class="key deco" style="min-width:36px;font-size:.65rem;">TAB</div>
+      <div class="key deco" style="flex:1;max-width:180px;font-size:.6rem;">──── SPACE ────</div>
+      <div class="key deco" style="min-width:36px;font-size:.65rem;">↑</div>
+      <div class="key deco" style="min-width:36px;font-size:.65rem;">↓</div>
+      <button class="key enter-k" id="enterKey" onclick="nextQuestion()">
+        <span class="kl">ENTER</span>
+        <span class="kt">Siguiente ↵</span>
+      </button>
+    </div>
+  </div>
+
+</div><!-- /s-quiz -->
+
+<!-- ── INSTALLING ─────────────────────────────────── -->
+<div class="screen" id="s-installing">
+  <div class="inst-box">
+    <div class="inst-icon">⚙️</div>
+    <div class="inst-title">Instalando Ubuntu 24.04 LTS</div>
+    <div class="inst-sub">Noble Numbat</div>
+    <div class="inst-bar-o"><div class="inst-bar-i" id="instBar"></div></div>
+    <div class="inst-pct" id="instPct">0%</div>
+    <div class="inst-score">Puntuación final: <span id="instScore">0/7</span></div>
+    <div class="inst-log" id="instLog"></div>
+  </div>
+</div>
+
+<!-- ── DESKTOP ────────────────────────────────────── -->
+<div class="screen" id="s-desktop">
+  <div class="desk-bg"></div>
+  <div class="desk-sym">🐧</div>
+  <div class="topbar">
+    <span style="color:var(--orange);font-weight:700;font-size:.85rem;">🐧</span>
+    <span class="tba">Actividades</span><span class="tba">Archivos</span>
+    <span class="tba">Ver</span><span class="tba">Editar</span>
+    <div class="tbr"><span>🔊</span><span>📶</span><span>🔋</span><span id="dClock">--:--</span><span>⚙️</span></div>
+  </div>
+  <div class="dock">
+    <div class="di" style="background:#E95420" data-t="Ubuntu">🐧</div><div class="dd"></div>
+    <div class="di" style="background:#2a2a2a" data-t="Archivos">📁</div>
+    <div class="di" style="background:#1e1e1e" data-t="Terminal">⬛</div>
+    <div class="di" style="background:#0d4f8b" data-t="Firefox">🦊</div>
+    <div class="di" style="background:#3a7bd5" data-t="Correo">📧</div>
+    <div class="di" style="background:#1b5e20" data-t="Calc">📊</div>
+    <div class="di" style="background:#4a0e4e" data-t="Escritor">📝</div>
+    <div class="di" style="background:#2d2d2d" data-t="Config">⚙️</div>
+    <div class="dd" style="margin-top:auto"></div>
+    <div class="di" style="background:#333" data-t="Tienda">🛒</div>
+  </div>
+  <div class="dwin term-win">
+    <div class="wtb"><button class="wb c"></button><button class="wb m"></button><button class="wb x"></button><span class="wt">Terminal — bash</span></div>
+    <div class="term-body" id="dTerminal"></div>
+  </div>
+  <div class="dwin files-win">
+    <div class="wtb"><button class="wb c"></button><button class="wb m"></button><button class="wb x"></button><span class="wt">Archivos</span></div>
+    <div class="ftb2"><span>🏠</span><span>›</span><span class="fpath">~/Escritorio</span></div>
+    <div class="fgrid">
+      <div class="fi">📁<span>Documentos</span></div><div class="fi">📁<span>Descargas</span></div>
+      <div class="fi">🎵<span>Música</span></div><div class="fi">🖼️<span>Imágenes</span></div>
+      <div class="fi">🎬<span>Videos</span></div><div class="fi">🗑️<span>Papelera</span></div>
+      <div class="fi">⚙️<span>Config</span></div><div class="fi">📄<span>quiz.txt</span></div>
+    </div>
+  </div>
+  <div class="dwin cwin">
+    <div class="wtb"><button class="wb c"></button><button class="wb m"></button><button class="wb x"></button><span class="wt">¡Instalación Completada!</span></div>
+    <div class="cbody">
+      <div class="cemoji">🎉</div>
+      <div class="ctitle">¡Ubuntu Instalado con Éxito!</div>
+      <div class="cscore" id="dScore">Puntuación: 0/7</div>
+      <div class="cmsg" id="dMsg">¡Bienvenido al mundo del software libre!</div>
+      <button class="btn-restart" onclick="restartGame()">🔄 Jugar de Nuevo</button>
+    </div>
+  </div>
+  <div class="desk-clock"><div class="big" id="dDate"></div>Ubuntu 24.04 LTS — Noble Numbat</div>
+  <div class="notif" id="notif">
+    <div class="nicn">🔔</div>
+    <div><div class="napp">UBUNTU SOFTWARE</div><div class="ntxt">Ubuntu instalado correctamente. ¡Bienvenido!</div></div>
+  </div>
+</div>
+
+<script>
+/* ── QUESTION BANK — extraído de la presentación ── */
+const BANK=[
+  /* ¿Qué es Ubuntu? */
+  {cat:"🐧 ¿Qué es Ubuntu?",popup:"Módulo: Historia y origen",
+   q:"¿En qué año salió la primera versión de Ubuntu?",
+   opts:["2001","2004","2007","2010"],ans:1},
+
+  {cat:"🐧 ¿Qué es Ubuntu?",popup:"Módulo: Historia y origen",
+   q:"¿Quién creó Ubuntu y cuál es el nombre de su empresa?",
+   opts:["Linus Torvalds / Linux Foundation","Mark Shuttleworth / Canonical","Richard Stallman / GNU","Debian Project / SPI"],ans:1},
+
+  {cat:"🐧 ¿Qué es Ubuntu?",popup:"Módulo: Historia y origen",
+   q:"¿En qué distribución más antigua está basada Ubuntu?",
+   opts:["Fedora","Arch Linux","Debian","Red Hat"],ans:2},
+
+  {cat:"🐧 ¿Qué es Ubuntu?",popup:"Módulo: Historia y origen",
+   q:"¿Qué significa la filosofía africana 'Ubuntu'?",
+   opts:["Software libre para todos","Humanidad hacia otros","Sistema abierto","Comunidad tecnológica"],ans:1},
+
+  /* Ciclo de vida / LTS */
+  {cat:"📅 Ciclo de versiones",popup:"Módulo: Versiones y soporte",
+   q:"¿Cada cuánto tiempo saca Ubuntu una nueva versión?",
+   opts:["Cada 3 meses","Cada 6 meses","Cada año","Cada 2 años"],ans:1},
+
+  {cat:"📅 Ciclo de versiones",popup:"Módulo: Versiones y soporte",
+   q:"¿Qué significan las siglas LTS en Ubuntu?",
+   opts:["Linux Terminal System","Long Term Support","Light Technical Software","Linux Transfer Service"],ans:1},
+
+  {cat:"📅 Ciclo de versiones",popup:"Módulo: Versiones y soporte",
+   q:"¿Cada cuánto tiempo salen las versiones LTS de Ubuntu?",
+   opts:["Cada 6 meses","Cada año","Cada 2 años","Cada 4 años"],ans:2},
+
+  /* Distribuciones */
+  {cat:"🖥️ Distribuciones",popup:"Módulo: Sabores de Ubuntu",
+   q:"¿Qué distribución de Ubuntu usa el escritorio KDE?",
+   opts:["Lubuntu","Xubuntu","Kubuntu","Ubuntu MATE"],ans:2},
+
+  {cat:"🖥️ Distribuciones",popup:"Módulo: Sabores de Ubuntu",
+   q:"¿Qué distribución de Ubuntu es la más ligera y está pensada para PCs viejas?",
+   opts:["Kubuntu","Xubuntu","Lubuntu","Ubuntu Studio"],ans:2},
+
+  {cat:"🖥️ Distribuciones",popup:"Módulo: Sabores de Ubuntu",
+   q:"¿Qué distribución basada en Ubuntu es famosa por parecerse mucho a Windows?",
+   opts:["Pop!_OS","Zorin OS","Linux Mint","Kubuntu"],ans:2},
+
+  {cat:"🖥️ Distribuciones",popup:"Módulo: Sabores de Ubuntu",
+   q:"¿Qué distribución basada en Ubuntu creó la empresa de hardware System76?",
+   opts:["Zorin OS","Linux Mint","Elementary OS","Pop!_OS"],ans:3},
+
+  /* Para qué se usa */
+  {cat:"💻 Usos de Ubuntu",popup:"Módulo: Aplicaciones del sistema",
+   q:"¿En qué campo es Ubuntu el sistema número uno del mundo?",
+   opts:["Diseño gráfico","Servidores y la nube","Videojuegos","Edición de video"],ans:1},
+
+  {cat:"💻 Usos de Ubuntu",popup:"Módulo: Aplicaciones del sistema",
+   q:"¿Qué ventaja tiene Ubuntu para los programadores respecto a sus servidores?",
+   opts:["Corre juegos mejor","El entorno local es idéntico al servidor de producción","Tiene más RAM","Es más rápido que Windows"],ans:1},
+
+  /* Características */
+  {cat:"⭐ Características",popup:"Módulo: Funciones del sistema",
+   q:"¿Cómo se llama el entorno de escritorio que usa Ubuntu por defecto?",
+   opts:["KDE","XFCE","GNOME","MATE"],ans:2},
+
+  {cat:"⭐ Características",popup:"Módulo: Funciones del sistema",
+   q:"¿Cuál es una ventaja de seguridad de Ubuntu frente a Windows?",
+   opts:["Es de pago","Es extremadamente raro que le caiga un virus","Requiere antivirus","No tiene firewall"],ans:1},
+
+  {cat:"⭐ Características",popup:"Módulo: Funciones del sistema",
+   q:"¿Qué alternativa a la App Store tiene Ubuntu para instalar programas sin usar la terminal?",
+   opts:["Ubuntu Market","Centro del Software","Snap Store Pro","APT GUI"],ans:1},
+
+  /* sudo y apt-get */
+  {cat:"⌨️ sudo y apt-get",popup:"Módulo: Comandos esenciales",
+   q:"¿Qué significan las siglas SUDO?",
+   opts:["Super User Download","SuperUser DO","System Update DO","Sudo User Desktop Option"],ans:1},
+
+  {cat:"⌨️ sudo y apt-get",popup:"Módulo: Comandos esenciales",
+   q:"¿Para qué sirve el comando apt-get en Ubuntu?",
+   opts:["Editar archivos de texto","Buscar, bajar e instalar programas","Ver el uso de la RAM","Conectarse por red"],ans:1},
+
+  {cat:"⌨️ sudo y apt-get",popup:"Módulo: Comandos esenciales",
+   q:"¿Por qué casi siempre se usa 'sudo' junto con 'apt-get install'?",
+   opts:["Para ir más rápido","Porque instalar programas requiere permisos de administrador","Para verificar la conexión","Porque apt-get no funciona solo"],ans:1},
+
+  /* Requisitos */
+  {cat:"🖥️ Instalación",popup:"Módulo: Requisitos del sistema",
+   q:"¿Cuánta RAM mínima necesitas para instalar Ubuntu con escritorio?",
+   opts:["1 GB","2 GB","4 GB","8 GB"],ans:2},
+];
+
+/* ── FILE SETS por categoría ─────────── */
+const FILE_SETS={
+  "Qué es Ubuntu":   ["ubuntu-history.deb","canonical-founded.txt","debian-base.cfg","shuttleworth-bio.pdf"],
+  "Ciclo":           ["lts-release-notes.txt","ubuntu-24.04.iso","version-calendar.cfg","support-policy.pdf"],
+  "Distribuciones":  ["kubuntu-kde.deb","lubuntu-lxqt.deb","xubuntu-xfce.deb","linuxmint.iso"],
+  "Usos":            ["ubuntu-server.deb","docker-engine.deb","python3.11.deb","cloud-init.cfg"],
+  "sudo":            ["sudo-1.9.deb","pam-auth.cfg","sudoers.cfg","superuser-docs.txt"],
+  "apt-get":         ["apt-utils.deb","dpkg-1.21.deb","sources.list","repository-keys.gpg"],
+  "Características": ["gnome-shell-46.deb","security-tools.deb","software-center.deb","drivers-pack.deb"],
+  "Instalación":     ["ubuntu-installer.deb","grub2.deb","initramfs.img","partitioner.bin"],
+};
+const STATUS_MSGS=["Escribiendo en disco...","Verificando integridad SHA256...","Resolviendo dependencias...","Configurando paquete...","Actualizando registros del sistema...","Extrayendo archivos comprimidos...","Ejecutando scripts post-instalación...","Desempaquetando archivos...","Aplicando parches...","Sincronizando caché de APT..."];
+
+const TOTAL=7;   /* preguntas por partida */
+const WSEG=20;   /* segmentos visuales de la ruleta */
+const COLS=["#E95420","#77216F","#5E2750","#C43400","#8B1A8B","#D84315","#6A0080","#BF360C","#4A148C","#E64A19","#7B1FA2","#FF6D00","#AD1457","#1565C0","#2E7D32","#F57F17","#4527A0","#00695C","#558B2F","#C62828"];
+const CATS=["🐧 Origen","📅 Versiones","🖥️ GNOME","🔓 Software Libre","💻 Usos","⌨️ sudo","📦 apt-get","🌍 Comunidad","🔧 Distros","⭐ Características","🛡️ Seguridad","🖥️ Instalación","💾 Requisitos","🌐 Servidores","📁 Archivos","🎨 Personalización","🔑 Licencias","🧠 Trivia","🏢 Canonical","⚙️ Ventajas"];
+const LTRS=['A','B','C','D'];
+
+let qs=[],qi=0,score=0,answered=false,spinning=false,wa=0,fileLoading=false;
+
+function shuffle(a){const b=[...a];for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]];}return b;}
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById(id).classList.add('active');}
+
+/* ── WHEEL ─────────────────────────── */
+function drawWheel(a){
+  const cv=document.getElementById('spinCanvas'),ctx=cv.getContext('2d');
+  const S=cv.width,cx=S/2,cy=S/2,r=S/2-3,seg=WSEG,sa=(2*Math.PI)/seg;
+  ctx.clearRect(0,0,S,S);
+  /* outer glow ring */
+  const gr=ctx.createRadialGradient(cx,cy,r-2,cx,cy,r+6);
+  gr.addColorStop(0,'rgba(233,84,32,0)');gr.addColorStop(1,'rgba(233,84,32,.2)');
+  ctx.beginPath();ctx.arc(cx,cy,r+6,0,2*Math.PI);ctx.fillStyle=gr;ctx.fill();
+  for(let i=0;i<seg;i++){
+    const s=a+i*sa,e=s+sa;
+    ctx.beginPath();ctx.moveTo(cx,cy);ctx.arc(cx,cy,r,s,e);ctx.closePath();
+    ctx.fillStyle=COLS[i%COLS.length];ctx.fill();
+    ctx.strokeStyle='rgba(0,0,0,.55)';ctx.lineWidth=1.5;ctx.stroke();
+    ctx.save();ctx.translate(cx,cy);ctx.rotate(s+sa/2);ctx.textAlign='right';
+    ctx.fillStyle='rgba(255,255,255,.9)';ctx.font='bold 7px Ubuntu';
+    ctx.shadowColor='rgba(0,0,0,.95)';ctx.shadowBlur=3;
+    ctx.fillText(CATS[i%CATS.length],r-4,3);
+    ctx.restore();
+  }
+  const cg=ctx.createRadialGradient(cx,cy,0,cx,cy,16);
+  cg.addColorStop(0,'#ff6a35');cg.addColorStop(1,'#7a1000');
+  ctx.beginPath();ctx.arc(cx,cy,16,0,2*Math.PI);ctx.fillStyle=cg;ctx.fill();
+  ctx.strokeStyle='rgba(255,255,255,.25)';ctx.lineWidth=1.5;ctx.stroke();
+  ctx.fillStyle='#fff';ctx.font='bold 11px Ubuntu';
+  ctx.textAlign='center';ctx.textBaseline='middle';ctx.shadowBlur=0;ctx.fillText('?',cx,cy);
+}
+
+function spinWheel(){
+  if(spinning||answered||fileLoading)return;
+  if(qi>=TOTAL)return;
+  spinning=true;
+  document.getElementById('btnSpin').disabled=true;
+  document.getElementById('spinHint').textContent='🌀 Girando fuerte...';
+
+  /* 12–18 complete rotations — dramatic! */
+  const extra=(12+Math.floor(Math.random()*7))*2*Math.PI;
+  const ts=Math.floor(Math.random()*WSEG);
+  const sa=(2*Math.PI)/WSEG;
+  const ta=(-Math.PI/2)-(ts*sa+sa/2);
+  const tgt=wa+extra+((ta-((wa+extra)%(2*Math.PI))+2*Math.PI)%(2*Math.PI));
+  const dur=6000+Math.random()*2500,t0=performance.now(),a0=wa;
+
+  function ease(t){return 1-Math.pow(1-t,4);}
+  function frame(now){
+    const t=Math.min((now-t0)/dur,1);
+    wa=a0+(tgt-a0)*ease(t);drawWheel(wa);
+    if(t<1){requestAnimationFrame(frame);}
+    else{spinning=false;wa=wa%(2*Math.PI);drawWheel(wa);showQuestion();}
+  }
+  requestAnimationFrame(frame);
+}
+
+/* ── GAME ──────────────────────────── */
+function startGame(){
+  qs=shuffle(BANK).slice(0,TOTAL);
+  qi=0;score=0;answered=false;fileLoading=false;logLines=[];
+  const dr=document.getElementById('dotsRow');dr.innerHTML='';
+  for(let i=0;i<TOTAL;i++){const d=document.createElement('div');d.className='dot';d.id='d'+i;dr.appendChild(d);}
+  resetQ();updateProg();drawWheel(0);wa=0;
+  sizeMonitor();
+  show('s-quiz');
+}
+
+function resetQ(){
+  document.getElementById('qNum').textContent='UBUNTU QUIZ';
+  document.getElementById('qCat').textContent='📡 Gira la ruleta para recibir una pregunta';
+  document.getElementById('qText').textContent='¿Estás listo para instalar Ubuntu? Cada respuesta correcta instala un componente del sistema.';
+  document.getElementById('popTitle').textContent='Módulo de verificación del sistema';
+  document.getElementById('keysRow').innerHTML='';
+  document.getElementById('fbBar').textContent='';document.getElementById('fbBar').className='fb-bar';
+  document.getElementById('enterKey').className='key enter-k';
+  document.getElementById('kbHint').textContent='— Selecciona una tecla para responder —';
+  document.getElementById('btnSpin').disabled=false;
+  document.getElementById('spinHint').textContent='¡Gira para obtener tu pregunta!';
+  answered=false;
+}
+
+function showQuestion(){
+  if(qi>=TOTAL)return;
+  answered=false;
+  const q=qs[qi];
+  document.getElementById('qNum').textContent=`PREGUNTA ${qi+1} DE ${TOTAL}`;
+  document.getElementById('qCat').textContent=q.cat;
+  document.getElementById('qText').textContent=q.q;
+  document.getElementById('popTitle').textContent=q.popup;
+  document.getElementById('fbBar').textContent='';document.getElementById('fbBar').className='fb-bar';
+  document.getElementById('enterKey').className='key enter-k';
+  document.getElementById('kbHint').textContent='— Selecciona una tecla para responder —';
+  addLog(`[instalador] Módulo listo: ${q.cat}`);
+  const row=document.getElementById('keysRow');row.innerHTML='';
+  q.opts.forEach((opt,i)=>{
+    const k=document.createElement('button');k.className='key';
+    k.innerHTML=`<span class="kl">${LTRS[i]}</span><span class="kt">${opt}</span>`;
+    k.onclick=()=>checkAns(i,k,q);
+    row.appendChild(k);
+  });
+}
+
+function checkAns(idx,btn,q){
+  if(answered||fileLoading)return;
+  answered=true;
+  document.querySelectorAll('#keysRow .key').forEach(k=>{k.disabled=true;k.classList.add('done');});
+  const fb=document.getElementById('fbBar');
+  const ok=(idx===q.ans);
+  if(ok){
+    score++;btn.classList.add('correct');
+    document.querySelectorAll('#keysRow .key')[q.ans].classList.add('correct');
+    fb.textContent='✅ ¡Correcto! Instalando archivos del módulo...';fb.className='fb-bar ok';
+    document.getElementById('d'+qi).classList.add('ok');
+  }else{
+    btn.classList.add('wrong');
+    document.querySelectorAll('#keysRow .key')[q.ans].classList.add('correct');
+    fb.textContent=`❌ Incorrecto — Respuesta: ${q.opts[q.ans]}`;fb.className='fb-bar bad';
+    document.getElementById('d'+qi).classList.add('bad');
+  }
+  qi++;updateProg();
+  /* Trigger file loader animation, then reveal ENTER key */
+  showFileLoader(q.cat, ok, ()=>{
+    document.getElementById('enterKey').className='key enter-k show';
+    document.getElementById('kbHint').textContent='— Presiona ENTER para continuar —';
+  });
+}
+
+/* ── FILE LOADER ANIMATION ─────────── */
+function showFileLoader(cat, success, cb){
+  fileLoading=true;
+  const loader=document.getElementById('fileLoader');
+  const filesEl=document.getElementById('flFiles');
+  const barEl=document.getElementById('flBar');
+  const pctEl=document.getElementById('flPct');
+  const statusEl=document.getElementById('flStatus');
+
+  /* Find matching file set */
+  const key=Object.keys(FILE_SETS).find(k=>cat.includes(k))||'Características';
+  const files=shuffle([...FILE_SETS[key]]).slice(0,3);
+
+  filesEl.innerHTML='';barEl.style.width='0%';pctEl.textContent='0%';
+  statusEl.textContent='Preparando transferencia de archivos...';
+  loader.classList.add('show');
+
+  let p=0,fi=0;
+  const iv=setInterval(()=>{
+    p+=Math.random()*7+4;if(p>100)p=100;
+    barEl.style.width=p+'%';
+    pctEl.textContent=Math.floor(p)+'%';
+
+    /* Reveal a file row at each ~28% milestone */
+    if(fi<files.length && p>=(fi+1)*28){
+      const row=document.createElement('div');
+      row.className='fl-file'+(success?'':' err');
+      row.innerHTML=`<span class="fl-icon">${success?'📦':'⚠️'}</span><span class="fl-name">${files[fi]}</span><span class="fl-chk">${success?'✓':'✗'}</span>`;
+      filesEl.appendChild(row);
+      statusEl.textContent=STATUS_MSGS[Math.floor(Math.random()*STATUS_MSGS.length)];
+      addLog(`[${success?'OK':'WARN'}] Copiando: ${files[fi]}`);
+      fi++;
+    }
+
+    if(p>=100){
+      clearInterval(iv);
+      statusEl.textContent=success?'✅ Componente instalado correctamente':'⚠️ Instalado con errores — usando respaldo';
+      setTimeout(()=>{
+        loader.classList.remove('show');
+        filesEl.innerHTML='';
+        fileLoading=false;
+        cb();
+      },800);
+    }
+  },70);
+}
+
+function nextQuestion(){
+  if(qi>=TOTAL){showInstalling();return;}
+  resetQ();
+}
+
+function updateProg(){
+  document.getElementById('progFill').style.width=(qi/TOTAL*100)+'%';
+  document.getElementById('progText').textContent=`Pregunta ${qi} de ${TOTAL}`;
+}
+
+let logLines=[];
+function addLog(msg){
+  logLines.push(msg);if(logLines.length>4)logLines.shift();
+  const el=document.getElementById('scrLog');
+  if(el)el.innerHTML=logLines.map(l=>`<div class="log-line">${l}</div>`).join('');
+}
+
+/* ── INSTALLING ────────────────────── */
+const ILOGS=["Copiando archivos del sistema...","Instalando kernel 6.8.0-31-generic...","Configurando GRUB bootloader...","Instalando controladores de hardware...","Configurando usuarios y grupos...","Instalando GNOME Desktop 46...","Configurando NetworkManager...","Instalando paquetes es_MX...","Actualizando base de datos APT...","Configurando servicios del sistema...","Instalando Ubuntu Software Center...","Configurando firewall UFW...","Instalando snapd daemon...","Configurando systemd 255...","Optimizando sistema de archivos ext4...","Compilando módulos DKMS...","Configurando locales y zonas horarias...","Finalizando instalación del sistema...","Generando initramfs...","¡Ubuntu 24.04 LTS instalado con éxito! 🎉"];
+
+function showInstalling(){
+  document.getElementById('instScore').textContent=`${score}/${TOTAL}`;
+  show('s-installing');
+  const bar=document.getElementById('instBar'),pct=document.getElementById('instPct'),log=document.getElementById('instLog');
+  let p=0,li=0;log.innerHTML='';
+  const iv=setInterval(()=>{
+    p+=Math.random()*2.5+1;if(p>100)p=100;
+    bar.style.width=p+'%';pct.textContent=Math.floor(p)+'%';
+    if(li<ILOGS.length&&Math.random()>.3){
+      const d=document.createElement('div');d.className='log-line';
+      d.innerHTML=`<span style="color:${li===ILOGS.length-1?'#4CAF50':'#00ff41'}">[OK]</span> ${ILOGS[li]}`;
+      log.appendChild(d);log.scrollTop=log.scrollHeight;li++;
+    }
+    if(p>=100){clearInterval(iv);setTimeout(showDesktop,1200);}
+  },160);
+}
+
+/* ── DESKTOP ───────────────────────── */
+function showDesktop(){
+  show('s-desktop');
+  tickClock();setInterval(tickClock,1000);
+  document.getElementById('dScore').textContent=`Puntuación: ${score}/${TOTAL}`;
+  const p=score/TOTAL*100;
+  document.getElementById('dMsg').textContent=
+    p===100?'¡Puntuación perfecta! Eres un maestro de Ubuntu. 🌟':
+    p>=80?'¡Excelente! Dominas Ubuntu y Linux de forma avanzada.':
+    p>=60?'¡Muy bien! Tienes buenos conocimientos de Ubuntu.':
+    p>=40?'Buen intento. Sigue explorando el mundo del software libre.':
+    'Ubuntu es fascinante, ¡hay mucho por aprender sobre Linux!';
+  const lines=[
+    {t:200, h:'<span class="tp">usuario@ubuntu</span><span class="tpa">:~$</span> uname -a'},
+    {t:800, h:'<span class="to">Linux ubuntu 6.8.0-31-generic #31-Ubuntu SMP x86_64 GNU/Linux</span>'},
+    {t:1400,h:'<span class="tp">usuario@ubuntu</span><span class="tpa">:~$</span> lsb_release -a'},
+    {t:2000,h:'<span class="to">Description: Ubuntu 24.04 LTS  |  Codename: noble</span>'},
+    {t:2800,h:'<span class="tp">usuario@ubuntu</span><span class="tpa">:~$</span> echo "¡Bienvenido!"'},
+    {t:3400,h:'<span class="ts">¡Bienvenido a Ubuntu 24.04 LTS!</span>'},
+    {t:4000,h:'<span class="tp">usuario@ubuntu</span><span class="tpa">:~$</span> <span style="background:rgba(0,255,65,.7);color:#000">█</span>'},
+  ];
+  const term=document.getElementById('dTerminal');term.innerHTML='';
+  lines.forEach(({t,h})=>setTimeout(()=>{const l=document.createElement('div');l.className='tl';l.innerHTML=h;term.appendChild(l);},t));
+  setTimeout(()=>{const n=document.getElementById('notif');n.classList.add('show');setTimeout(()=>n.classList.remove('show'),4000);},1600);
+}
+
+function tickClock(){
+  const n=new Date(),h=String(n.getHours()).padStart(2,'0'),m=String(n.getMinutes()).padStart(2,'0');
+  document.getElementById('dClock').textContent=`${h}:${m}`;
+  const days=['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'],mons=['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+  const de=document.getElementById('dDate');
+  if(de)de.textContent=`${days[n.getDay()]} ${n.getDate()} ${mons[n.getMonth()]}`;
+}
+
+function restartGame(){logLines=[];show('s-intro');}
+
+/* ── MONITOR AUTO-SIZE ─────────────── */
+function sizeMonitor(){
+  const vw=Math.min(window.innerWidth,1200);
+  const ms=document.getElementById('monScreen');
+  if(ms){ const w=Math.min(vw-40,500); ms.style.width=w+'px'; }
+}
+window.addEventListener('resize',sizeMonitor);
+sizeMonitor();
+</script>
+</body>
+</html>
